@@ -15,7 +15,7 @@ from ..xiuxian_config import XiuConfig
 from ..utils import check_user
 from ..data_source import jsondata
 from ..read_buff import UserBuffDate, get_main_info_msg, get_user_buff, get_sec_msg
-from nonebot.params import CommandArg
+from nonebot.params import Command, CommandArg
 from ..player_fight import Player_fight
 from ..utils import (
     send_forward_msg_list, number_to,
@@ -31,6 +31,16 @@ cache_help = {}
 sql_message = XiuxianDateManage()  # sql类
 xiuxian_impart = XIUXIAN_IMPART_BUFF()
 BLESSEDSPOTCOST = 3500000
+
+
+def is_lingshi_out_closing_command(cmd: tuple) -> bool:
+    """判断匹配到的指令是否为「灵石出关」别名。
+
+    nonebot 的 on_command 会把已匹配指令从 event.message 中剥掉，
+    因此不能再对 event.message 做字符串相等判断，需改用 Command()。
+    """
+    return bool(cmd) and cmd[0] == "灵石出关"
+
 
 two_exp_cd_up = require("nonebot_plugin_apscheduler").scheduler
 
@@ -654,7 +664,7 @@ async def in_closing_(bot: Bot, event: GroupMessageEvent):
 
 
 @out_closing.handle(parameterless=[Cooldown(at_sender=True)])
-async def out_closing_(bot: Bot, event: GroupMessageEvent):
+async def out_closing_(bot: Bot, event: GroupMessageEvent, cmd: tuple = Command()):
     """出关"""
     bot, send_group_id = await assign_bot(bot=bot, event=event)
     user_type = 0  # 状态0为无事件
@@ -731,7 +741,7 @@ async def out_closing_(bot: Bot, event: GroupMessageEvent):
         else:
             # 用户获取的修为没有到达上限
 
-            if str(event.message) == "灵石出关":
+            if is_lingshi_out_closing_command(cmd):
                 user_stone = user_mes.stone  # 用户灵石数
                 if user_stone <= 0:
                     user_stone = 0
